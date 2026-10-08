@@ -1,0 +1,68 @@
+{
+  "csv_gigabytes": 1.675,
+  "raw_rows": 2260701,
+  "raw_columns": 151,
+  "junk_rows": 33,
+  "loans": 2260668,
+  "id_is_unique": true,
+  "first_month": "2007-06",
+  "last_month": "2018-12",
+  "months_present": 139,
+  "months_expected": 139,
+  "share_issued_2013_or_later": 0.9576,
+  "sample_columns_read_as_text": 36,
+  "date_columns_stored_as_text": 11,
+  "columns_by_family": {
+    "Borrower-stated": 12,
+    "Credit bureau (primary applicant)": 70,
+    "Credit bureau (second applicant)": 14,
+    "Loan amount and its copies": 4,
+    "Set at issue (pricing, term, verification)": 8,
+    "Recorded after issue": 39,
+    "ID or constant": 4
+  },
+  "columns_known_at_issue": 108,
+  "status_counts": {
+    "Fully Paid": 1076751,
+    "Current": 878317,
+    "Charged Off": 268559,
+    "Late (31-120 days)": 21467,
+    "In Grace Period": 8436,
+    "Late (16-30 days)": 4349,
+    "Does not meet the credit policy. Status:Fully Paid": 1988,
+    "Does not meet the credit policy. Status:Charged Off": 761,
+    "Default": 40
+  },
+  "share_with_final_outcome": 0.5951,
+  "charged_off_share_of_finished": 0.1996,
+  "columns_by_null_band": {
+    "under 1%": 56,
+    "1\u20135%": 32,
+    "5\u201330%": 5,
+    "over 30%": 57,
+    "empty": 1
+  },
+  "mean_nulls_per_row": 48.0,
+  "min_nulls_per_row": 5,
+  "columns_by_missing_pattern": {
+    "Collected in every year": 59,
+    "Credit-bureau detail added during 2012": 34,
+    "Credit-bureau detail added Dec 2015": 14,
+    "Event fields: empty = never happened, or no longer collected": 6,
+    "Joint applications only (from Oct 2015)": 16,
+    "After-issue events: hardship, settlement, next payment": 21,
+    "Never filled": 1
+  },
+  "mess": {
+    "dti_marked_missing": 1711,
+    "dti_equal_999": 135,
+    "dti_negative": 2,
+    "income_zero": 1667,
+    "income_zero_on_joint_loans": 1667,
+    "income_above_1_million": 583,
+    "income_max": 110000000.0,
+    "emp_title_distinct": 512694,
+    "emp_title_distinct_ignoring_case_and_spaces": 411810,
+    "emp_title_with_stray_spaces": 196246
+  }
+}
