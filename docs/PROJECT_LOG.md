@@ -134,12 +134,12 @@ Meanings paraphrased from LendingClub's data dictionary.
 | A third of the columns are off limits | 39 columns were recorded after issue and would give the outcome away | 1.6 |
 | Outcome not yet known | About 40% of loans had not finished when the data was captured (59.5% are fully paid or charged off) | 1.7 |
 | Missing data | 57 columns are more than 30% missing; the average loan has 48 empty cells out of 151 | 1.8 |
-| Missing for different reasons | 34 columns only start during 2012 and 14 in December 2015; 6 are empty because the event never happened or the field was retired; 16 exist only for joint applications | 1.8, figure 1 |
+| Missing for different reasons | 34 columns only start during 2012 and 14 in December 2015; 6 are empty because the event never happened or the field was retired; 16 exist only for joint applications; 21 record rare after-issue events | 1.8, figure 1 |
 | Placeholders that are not marked missing | `dti` is 999 in 135 rows and negative in 2; `annual_inc` is 0 in 1,667 rows, all of them joint applications | 1.9 |
 | Extreme values | 583 incomes above $1 million; the largest is $110 million | 1.9 |
 | Free text | `emp_title` has 512,694 distinct values, still 411,810 after ignoring case and stray spaces; 196,246 entries have stray spaces | 1.9 |
 
-**Figure 1** (`figures/cleaning/fig01_missingness_by_year.png`). *Which columns exist in which years?* Each row is a group of columns that go missing the same way; each cell is the average share of that year's loans that have a value.
+**Figure 1** (`figures/cleaning/fig01_columns_over_time.png`). *How many of the 151 columns actually hold data, by month of issue?* A step line: 59 columns through 2011, 93 from 2013, 107 from January 2016; 43 never fill up. A column counts once two-thirds of that month's loans have a value.
 
 - **Insight:** missing data follows the calendar and the loan type, not chance. Whole blocks of columns did not exist before 2012 or December 2015.
 - **Decision:** no blanket "drop anything over 30% missing" rule and no mean imputation. Each pattern gets its own treatment in step 2.
