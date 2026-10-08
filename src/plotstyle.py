@@ -18,6 +18,8 @@ OUTCOME_ORDER = ["Fully Paid", "Charged Off"]
 SEQUENTIAL = "mako_r"
 # For signed quantities such as correlations; always centre it on zero.
 DIVERGING = "RdBu_r"
+# White = no data, teal = data present. Kept apart from the two outcome colours.
+AVAILABILITY = sns.light_palette("#1B7F79", as_cmap=True)
 
 DPI = 500
 

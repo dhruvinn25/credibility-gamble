@@ -139,7 +139,7 @@ Meanings paraphrased from LendingClub's data dictionary.
 | Extreme values | 583 incomes above $1 million; the largest is $110 million | 1.9 |
 | Free text | `emp_title` has 512,694 distinct values, still 411,810 after ignoring case and stray spaces; 196,246 entries have stray spaces | 1.9 |
 
-**Figure 1** (`figures/cleaning/fig01_missingness_by_year.png`). *Which columns exist in which years?* Each row is a column, each cell the share of that year's loans with no value.
+**Figure 1** (`figures/cleaning/fig01_missingness_by_year.png`). *Which columns exist in which years?* Each row is a group of columns that go missing the same way; each cell is the average share of that year's loans that have a value.
 
 - **Insight:** missing data follows the calendar and the loan type, not chance. Whole blocks of columns did not exist before 2012 or December 2015.
 - **Decision:** no blanket "drop anything over 30% missing" rule and no mean imputation. Each pattern gets its own treatment in step 2.
