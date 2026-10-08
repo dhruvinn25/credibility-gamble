@@ -53,13 +53,12 @@
     "After-issue events: hardship, settlement, next payment": 21,
     "Never filled": 1
   },
-  "columns_holding_data": {
-    "end_2011": 59,
-    "start_2013": 93,
-    "nov_2015": 93,
-    "jan_2016": 107,
-    "dec_2018": 108,
-    "never_two_thirds_filled": 43
+  "application_fields_filled_per_loan": {
+    "fields_known_at_issue": 108,
+    "2008-01_to_2012-02": 39.0,
+    "2012-09_to_2015-11": 73.3,
+    "2016-01_to_2018-12": 88.1,
+    "loans_issued_in_2007_not_drawn": 603
   },
   "mess": {
     "dti_marked_missing": 1711,

@@ -139,10 +139,10 @@ Meanings paraphrased from LendingClub's data dictionary.
 | Extreme values | 583 incomes above $1 million; the largest is $110 million | 1.9 |
 | Free text | `emp_title` has 512,694 distinct values, still 411,810 after ignoring case and stray spaces; 196,246 entries have stray spaces | 1.9 |
 
-**Figure 1** (`figures/cleaning/fig01_columns_over_time.png`). *How many of the 151 columns actually hold data, by month of issue?* A step line: 59 columns through 2011, 93 from 2013, 107 from January 2016; 43 never fill up. A column counts once two-thirds of that month's loans have a value.
+**Figure 1** (`figures/cleaning/fig01_application_detail_over_time.png`). *How much is known about a loan at application, depending on when it was issued?* Of the 108 application-time columns, the average loan has 39 filled before 2012, 73 from September 2012, and 88 from 2016.
 
-- **Insight:** missing data follows the calendar and the loan type, not chance. Whole blocks of columns did not exist before 2012 or December 2015.
-- **Decision:** no blanket "drop anything over 30% missing" rule and no mean imputation. Each pattern gets its own treatment in step 2.
+- **Insight:** a 2018 loan carries more than twice the detail of a 2010 loan. Missing data follows the calendar, not chance: whole blocks of columns did not exist before 2012 or the end of 2015.
+- **Decision:** no blanket "drop anything over 30% missing" rule and no mean imputation. Each pattern gets its own treatment in step 2, and the modelling period must be chosen with these steps in mind.
 ## 3. Cleaning log
 
 Filled in during step 2. One row per cleaning step.
