@@ -1,0 +1,20 @@
+# Data never goes in the repo (the raw CSV is 1.6 GB; processed files are rebuilt by the notebooks)
+data/*
+!data/.gitkeep
+tableau/*.csv
+tableau/*.hyper
+
+# Machine-specific paths
+local_config.json
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+
+# OS / editor / tools
+.DS_Store
+Thumbs.db
+.vscode/
+.claude/
