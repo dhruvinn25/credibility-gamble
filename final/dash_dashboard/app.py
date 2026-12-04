@@ -16,7 +16,6 @@ from dash import Dash, Input, Output, State, dash_table, dcc, html
 OUT = Path(__file__).resolve().parents[1] / "outputs"
 DATA = pd.read_parquet(OUT / "test_predictions_final.parquet")
 RESULTS = json.loads((OUT / "results_final.json").read_text(encoding="utf-8"))
-IMPORTANCE = pd.read_csv(OUT / "final_feature_importance.csv").head(10)
 
 COST_MISSED = RESULTS["costs"]["missed_default"]
 COST_REJECTED = RESULTS["costs"]["rejected_good"]
@@ -29,6 +28,11 @@ CHARGED_OFF, REPAID, ACCENT, NEUTRAL, LIGHT_RED, LIGHT_BLUE = "#D55E00", "#0072B
 FONT = dict(family="Arial, sans-serif", size=13, color="#243447")
 PURPOSES = sorted(DATA["purpose"].unique())
 GRADES = list("ABCDEFG")
+
+# Chart C groups the test loans into ten equal-sized bands by risk score. The bands are fixed on all test loans,
+# so the same band always covers the same score range whatever filters are applied.
+_bands = DATA.groupby("risk_decile")["risk_score"].agg(["min", "max"])
+BAND_LABEL = {d: f"{(0 if d == 1 else _bands.loc[d - 1, 'max']):.2f}–{_bands.loc[d, 'max']:.2f}" for d in range(1, 11)}
 
 
 def styled(fig, title, height=320):
@@ -81,14 +85,13 @@ h1 {font-size:22px; margin:0 0 2px;} .sub {color:#526171; font-size:13px; margin
 .card {background:white; border-radius:6px; padding:10px 14px;}
 .card-label {font-size:12px; color:#526171;} .card-value {font-size:24px; font-weight:bold; margin-top:2px;} .card-note {font-size:11.5px; color:#526171;}
 .grid2 {display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;}
-.grid3 {display:grid; grid-template-columns: 0.8fr 1.1fr 1fr; gap:12px; margin-bottom:12px;}
 .panel {background:white; border-radius:6px; padding:6px 8px;}
 .hint {font-size:11.5px; color:#526171; padding:0 8px 6px;}
 .foot {font-size:11.5px; color:#526171; margin-top:6px;}
 </style></head>""")
 
 app.layout = html.Div(className="page", children=[
-    html.H1("Loan risk explorer: who the model would reject, what it costs, and why"),
+    html.H1("Loan risk explorer: who the model would reject, and what it costs"),
     html.Div(f"The team's conservative logistic-regression model scored on {len(DATA):,} held-back test loans (2007–2016) "
              f"that played no part in training or tuning. Test AUC {AUC_MODEL:.3f} vs. LendingClub sub-grade {AUC_GRADE:.3f}.",
              className="sub"),
@@ -123,23 +126,18 @@ app.layout = html.Div(className="page", children=[
         html.Div([dcc.Graph(id="g-grade", config={"displaylogo": False}),
                   html.Div("Click a grade to filter the whole page to it.", className="hint")], className="panel"),
     ]),
-    html.Div(className="grid3", children=[
-        html.Div(dcc.Graph(id="g-importance", config={"displaylogo": False}), className="panel"),
-        html.Div([
-            html.Div("E. Riskiest loans in view: select one to explain it", className="label",
-                     style={"padding": "10px 8px 6px", "fontSize": "15px", "fontWeight": "normal"}),
-            dash_table.DataTable(id="t-risky", page_size=10, row_selectable="single", selected_rows=[0],
-                                 style_table={"overflowX": "auto"},
-                                 style_cell={"fontFamily": "Arial", "fontSize": 12, "padding": "5px", "textAlign": "left"},
-                                 style_header={"fontWeight": "bold", "backgroundColor": "#F0F4F7"},
-                                 style_data_conditional=[{"if": {"filter_query": "{Outcome} = 'Charged off'", "column_id": "Outcome"},
-                                                          "color": CHARGED_OFF, "fontWeight": "bold"}]),
-        ], className="panel"),
-        html.Div(dcc.Graph(id="g-explain", config={"displaylogo": False}), className="panel"),
-    ]),
+    html.Div([
+        html.Div("E. Riskiest loans in view", className="label",
+                 style={"padding": "10px 8px 6px", "fontSize": "15px", "fontWeight": "normal"}),
+        dash_table.DataTable(id="t-risky", page_size=10, style_table={"overflowX": "auto"},
+                             style_cell={"fontFamily": "Arial", "fontSize": 12, "padding": "5px", "textAlign": "left"},
+                             style_header={"fontWeight": "bold", "backgroundColor": "#F0F4F7"},
+                             style_data_conditional=[{"if": {"filter_query": "{Outcome} = 'Charged off'", "column_id": "Outcome"},
+                                                      "color": CHARGED_OFF, "fontWeight": "bold"}]),
+    ], className="panel", style={"marginBottom": "12px"}),
     html.Div(f"Costs are the grid search's estimates: ${COST_MISSED:,.0f} per approved loan that is charged off, "
-             f"${COST_REJECTED:,.0f} per rejected loan that would have been repaid. Scores rank risk; they are not probabilities "
-             "(balanced class weights). Explanations are exact per-feature contributions of the linear model (its SHAP values).",
+             f"${COST_REJECTED:,.0f} per rejected loan that would have been repaid. Risk scores rank loans from safest to riskiest; "
+             "they are not probabilities of default (the model was trained with balanced class weights).",
              className="foot"),
 ])
 
@@ -155,7 +153,7 @@ def click_grade(click, current):
     [Output(i, "children") for i in ["k-loans", "k-loans-note", "k-rejected", "k-rejected-note", "k-recall", "k-recall-note",
                                       "k-loss", "k-loss-note", "k-saving", "k-saving-note"]]
     + [Output("g-cost", "figure"), Output("g-outcomes", "figure"), Output("g-deciles", "figure"), Output("g-grade", "figure"),
-       Output("g-importance", "figure"), Output("t-risky", "data"), Output("t-risky", "columns"), Output("t-risky", "selected_rows")],
+       Output("t-risky", "data"), Output("t-risky", "columns")],
     [Input("cutoff", "value"), Input("purpose", "value"), Input("term", "value"), Input("grade", "value")],
 )
 def update(cutoff, purposes, term, grades):
@@ -163,7 +161,7 @@ def update(cutoff, purposes, term, grades):
     n = len(view)
     if n == 0:
         empty = styled(go.Figure(), "No loans match these filters")
-        return ["0", "", "–", "", "–", "", "–", "", "–", ""] + [empty] * 5 + [[], [], []]
+        return ["0", "", "–", "", "–", "", "–", "", "–", ""] + [empty] * 4 + [[], []]
     scores, bad = view["risk_score"].to_numpy(), view["charged_off"].to_numpy().astype(bool)
     c = counts(scores, bad, cutoff)
     loss = (c["missed"] * COST_MISSED + c["rejected_good"] * COST_REJECTED) / n
@@ -196,16 +194,18 @@ def update(cutoff, purposes, term, grades):
     styled(outcomes, f"B. What cut-off {cutoff:.2f} does to every 1,000 applicants")
     outcomes.update_xaxes(range=[0, 1080], title="Applicants per 1,000"); outcomes.update_yaxes(autorange="reversed")
 
-    # C. Risk deciles (fixed on all test loans)
+    # C. Charge-off rate by risk-score band (ten equal-sized bands, fixed on all test loans)
     dec = view.groupby("risk_decile")["charged_off"].agg(["mean", "size"]).reindex(range(1, 11))
-    deciles = go.Figure(go.Bar(x=dec.index, y=100 * dec["mean"], customdata=dec["size"],
+    band_names = [BAND_LABEL[d] for d in range(1, 11)]
+    deciles = go.Figure(go.Bar(x=band_names, y=100 * dec["mean"], customdata=dec["size"],
                                text=[f"{100 * v:.0f}%" if v == v else "" for v in dec["mean"]], textposition="outside",
                                marker_color=[REPAID] * 2 + ["#BBBBBB"] * 6 + [CHARGED_OFF] * 2,
-                               hovertemplate="decile %{x}<br>%{y:.1f}% charged off<br>%{customdata:,} loans<extra></extra>"))
+                               hovertemplate="risk score %{x}<br>%{y:.1f}% charged off<br>%{customdata:,} loans<extra></extra>"))
     deciles.add_hline(y=100 * bad.mean(), line=dict(color=NEUTRAL, dash="dash"),
                       annotation_text=f"all loans in view {100 * bad.mean():.0f}%", annotation_position="top left")
-    styled(deciles, "C. Charge-off rate by model risk decile (1 = safest)")
-    deciles.update_xaxes(title="Risk decile", dtick=1); deciles.update_yaxes(title="Charged off (%)", rangemode="tozero")
+    styled(deciles, "C. Higher risk score, more charge-offs (each bar = 10% of test loans)")
+    deciles.update_xaxes(title="Risk score range (lowest 10% → highest 10%)", tickfont=dict(size=11), tickangle=0)
+    deciles.update_yaxes(title="Charged off (%)", rangemode="tozero")
 
     # D. Model vs LendingClub grade: approved vs rejected inside each grade
     g = view.assign(rejected=scores >= cutoff).groupby(["grade", "rejected"])["charged_off"].agg(["mean", "size"]).reset_index()
@@ -218,43 +218,16 @@ def update(cutoff, purposes, term, grades):
     grade_fig.update_layout(barmode="group", legend=dict(orientation="h", y=1.0, yanchor="bottom", x=1, xanchor="right"), margin=dict(l=60, r=20, t=70, b=50))
     grade_fig.update_xaxes(title="LendingClub grade"); grade_fig.update_yaxes(title="Charged off (%)", rangemode="tozero")
 
-    # Global importance (static: the model does not change with filters)
-    imp = IMPORTANCE.iloc[::-1]
-    importance = go.Figure(go.Bar(y=imp["label"], x=100 * imp["auc_drop"], orientation="h", marker_color=ACCENT,
-                                  hovertemplate="%{y}<br>AUC drop ×100: %{x:.2f}<extra></extra>"))
-    styled(importance, "What the model relies on overall", height=380)
-    importance.update_xaxes(title="AUC drop ×100")
-    importance.update_layout(margin=dict(l=210, r=15, t=50, b=50))
-
     # E. Riskiest loans in view
     risky = view.nlargest(50, "risk_score")
     table = pd.DataFrame({
-        "pos": risky["model_dataset_position"], "Score": risky["risk_score"].round(2), "Grade": risky["sub_grade"],
+        "Risk score": risky["risk_score"].round(2), "Grade": risky["sub_grade"],
         "Purpose": risky["purpose"].str.replace("_", " "), "Amount": risky["loan_amnt"].map("${:,.0f}".format),
         "FICO": risky["fico_avg"].round(0).astype(int),
         "Outcome": np.where(risky["charged_off"] == 1, "Charged off", "Repaid"),
     })
-    columns = [{"name": col, "id": col} for col in table.columns if col != "pos"]
-    return kpis + [cost, outcomes, deciles, grade_fig, importance, table.to_dict("records"), columns, [0]]
-
-
-@app.callback(Output("g-explain", "figure"), Input("t-risky", "selected_rows"), Input("t-risky", "data"), Input("cutoff", "value"))
-def explain(selected, rows, cutoff):
-    if not rows or not selected:
-        return styled(go.Figure(), "Select a loan to explain it", height=380)
-    loan = DATA.loc[DATA["model_dataset_position"] == rows[selected[0]]["pos"]].iloc[0]
-    reasons = [loan[f"reason{k}"] for k in range(8, 0, -1)]
-    pushes = [loan[f"push{k}"] for k in range(8, 0, -1)]
-    fig = go.Figure(go.Bar(y=reasons, x=pushes, orientation="h",
-                           marker_color=[CHARGED_OFF if v > 0 else REPAID for v in pushes],
-                           hovertemplate="%{y}<br>push on the score: %{x:+.3f} log-odds<extra></extra>"))
-    fig.add_vline(x=0, line=dict(color=NEUTRAL, width=1))
-    decision = "rejected" if loan["risk_score"] >= cutoff else "approved"
-    outcome = "charged off" if loan["charged_off"] else "repaid"
-    styled(fig, f"Why: score {loan['risk_score']:.2f} → {decision} · actually {outcome}", height=380)
-    fig.update_xaxes(title="Push on the score (log-odds)")
-    fig.update_layout(margin=dict(l=210, r=15, t=50, b=50))
-    return fig
+    columns = [{"name": col, "id": col} for col in table.columns]
+    return kpis + [cost, outcomes, deciles, grade_fig, table.to_dict("records"), columns]
 
 
 if __name__ == "__main__":
