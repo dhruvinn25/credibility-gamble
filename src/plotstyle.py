@@ -38,6 +38,7 @@ def use_style() -> None:
         "axes.spines.right": False,
         "grid.color": "#E3E3E3",
         "legend.frameon": False,
+        "text.parse_math": False,  # dollar signs in captions are text, not maths
     })
 
 
