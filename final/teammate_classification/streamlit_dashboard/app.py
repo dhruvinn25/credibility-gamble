@@ -149,7 +149,7 @@ def build_metrics_table():
     """Saved five-fold means for the exact existing shortlist, not OOF metrics."""
     with (ROOT / 'grid_search_results.csv').open(encoding='utf-8', newline='') as handle:
         rows = list(csv.DictReader(handle))
-    return [dict(Policy=name, **{label: f'{float(rows[index][field]):.2%}'
+    return [dict(Model=name, **{label: f'{float(rows[index][field]):.2%}'
                 for label, field in [('Threshold', 'threshold'), ('CV accuracy', 'accuracy'),
                     ('Precision', 'precision'), ('F1', 'f1'), ('ROC-AUC', 'roc_auc'),
                     ('Avg precision', 'average_precision')]})
@@ -283,8 +283,8 @@ def main():
         .metrics th,.metrics td {padding:9px 3px;font-size:11px;}
       }
     </style>""")
-    st.html('<div class="dashboard-title">One model, three approval cut-offs: defaults caught vs. good borrowers turned away</div>')
-    st.caption("The three policies use the same logistic regression (scores correlate at 0.998+); only the cut-off differs. "
+    st.html('<div class="dashboard-title">Three tuned models, three goals: defaults caught vs. good borrowers turned away</div>')
+    st.caption("Three logistic-regression models, each selected for a different goal: lowest cost, a middle ground, and catching at least 80% of defaults. Their risk scores are nearly identical, so the approval cut-off is what changes the outcome. "
                "Five-fold development-validation means · Each classification bar represents 100 borrowers in its actual class.")
     with st.container(height=340,border=False,key="upper"):
         left,right = st.columns([.60,.40],gap="large")
