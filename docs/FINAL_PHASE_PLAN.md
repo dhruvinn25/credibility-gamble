@@ -42,8 +42,11 @@ The README says these exist elsewhere but were deliberately left out: the EDA no
 
 Each of these is either a Q&A risk or a rubric gap.
 
-1. **You cannot run the loader yet.** It reads `../loans_clean.parquet`, which is not in the zip, and nothing in the zip creates it. Ask your teammate for that file, or for `loans_model.parquet` itself (SHA-256 `161cfeea…a35a2`). Ask for the cleaning/EDA notebook too: the report must be reproducible from the raw data.
-2. **The "three lending models" are one model at three cut-offs.**
+1. **Resolved: the loader's input was found and the output matches byte for byte.**
+   - The input is `C:\Users\dhruv\OneDrive\Desktop\lending-club\loans_clean.parquet` (776,276 rows × 76 columns, saved 10/9 by the Part A EDA notebook `lending_club_1st_draft.ipynb` in the same folder).
+   - Running the loader on it gives 776,276 × 53 with SHA-256 `161cfeea…a35a2`, exactly the file the GPU runs used *(checked)*. The GPU notebooks can therefore be rerun exactly if ever needed.
+   - The same folder holds the mid-presentation deck, the Tableau workbook (`midterm_workbook.twbx`, so the mid tool was Tableau), `tableau_loans.csv`, `decision_log.pdf` and `log.md`. Its git remote is `dhruvinn25/lending-club-eda`.
+   - An older folder, `Documents\Projects\credibility-gamble-claude`, has a 10/7 loan-amount-era `loans_clean.parquet` (2.26M × 90). It is **not** the right input: the loader fails on it.2. **The "three lending models" are one model at three cut-offs.**
    - All three are L2 logistic regression with balanced class weights and PCA 0.99.
    - Their scores correlate at 0.998 to 0.99995, and their AUCs are 0.6884 to 0.6887 *(checked)*. Only the cut-off differs (0.70, 0.60, 0.40).
    - The dashboard title "How Each Lending Model Classifies Borrowers" will invite a hard question. Relabel them as three approval policies built on one model.
@@ -65,7 +68,7 @@ Each of these is either a Q&A risk or a rubric gap.
    - **Random split:** loans from 2008 and 2018 are mixed, so the result does not show performance on future loans.
    - **Imputation before the split:** missing values were filled on the full dataset before splitting (the README says so).
    - **Scores are not probabilities:** balanced weights push the average score to 0.46 against a true rate of 0.15 *(checked)*.
-   - **Unknown filter:** how the 776,276 rows were chosen. All finished loans number 1.35M, with a 20.0% charge-off rate. Is this a time window, 36-month only, or a maturity rule? If it includes recently issued finished loans, early defaults are over-represented. Ask.
+   - **The cohort:** the 776,276 rows are fully paid or charged-off loans issued June 2007 to March 2016: 708,368 on 36-month terms and 67,908 on 60-month terms *(checked)*. That looks like a "loan has had time to finish" rule, which avoids the early-default bias. Confirm the exact rule in `lending_club_1st_draft.ipynb` so it can be stated precisely.
 9. **GPU-vs-CPU EDA comparison is missing.** The report rubric's full marks for Processing & EDA (15 pts) need RAPIDS EDA explicitly compared with CPU EDA. GPU model training does not count. Check whether the team did this for the mid.
 10. **Only one final dashboard exists; two are required.** They must use two different course tools, neither the mid tool, and be presented by the two members who did not present the mid dashboard. Each must show ML results.
 11. **Environment on this laptop.**
@@ -110,12 +113,7 @@ Rough effort is shown per phase. ★ marks rubric-critical items.
 - 0.2 Confirm roles.
   - Who presented the mid dashboard, and in which tool (presumably Tableau)?
   - Which two members present the final dashboards, and in which two tools? Streamlit plus one of Power BI or Plotly Dash.
-- 0.3 Ask your teammate for files:
-  - `loans_clean.parquet`, or the exact `loans_model.parquet`;
-  - the cleaning/EDA notebook (`lending_club_1st_draft.ipynb`);
-  - the grade-comparison analysis;
-  - the mid-presentation slides and Tableau `.twbx`;
-  - how the 776,276 rows were selected.
+- 0.3 Ask your teammate for the grade-comparison analysis. (The cleaned data, the EDA notebook, the mid slides and the Tableau workbook are already on this laptop in `OneDrive\Desktop\lending-club`.)
 - 0.4 Decide the submission repo. Then bring the handoff code, its saved results (not the data) and this plan into it, so the commit history shows each member's work.
 - 0.5 Fix the Python environment: rebuild the conda env, or use a venv from Anaconda base, and confirm pandas imports. Install `streamlit` and `plotly` for the dashboard.
 
@@ -208,7 +206,7 @@ Build the Q&A bank from section 3. Every member should be able to answer it.
 
 Order matters; stop where time runs out.
 
-1. **First hour:** message your teammate for `loans_model.parquet` (or `loans_clean.parquet`), the EDA notebook, the mid slides and roles. Confirm who presents the two final dashboards.
+1. **First hour:** confirm who presents the two final dashboards. The data is already on this laptop and verified.
 2. **Now, from the saved scores, no data needed** (about 1–2 hours): figures 2, 3, 4, 7 and 8 from the OOF scores, and the dashboard fixes (relabel policies, add the approve-all baseline).
 3. **As soon as the data arrives** (about 1–2 hours):
    - no-PCA refit;
@@ -224,7 +222,7 @@ Order matters; stop where time runs out.
 
 1. Is our presentation today? If not, when?
 2. Who presented the mid dashboard, in which tool? Who presents the two final dashboards?
-3. Can we get `loans_clean.parquet` (or the exact `loans_model.parquet`), the EDA/cleaning notebook and the grade-comparison analysis?
-4. How were the 776,276 modelling rows selected from the 1.35M finished loans?
+3. Can we get the grade-comparison analysis?
+4. What exact rule selected the 776,276 finished loans (issued up to March 2016)?
 5. Did anyone do a RAPIDS GPU vs CPU EDA comparison for the mid?
-6. Which GitHub repo is the submission repo?
+6. Which GitHub repo is the submission repo: `lending-club-eda` (Part A), `credibility-gamble`, or the one the classification work came from?
