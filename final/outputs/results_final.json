@@ -45,7 +45,7 @@
       "cv_recall_%": 17.6101,
       "cv_specificity_%": 93.9704,
       "cv_loss_per_app": 738.7821,
-      "fit_seconds": 31.0
+      "fit_seconds": 30.5
     },
     "Middle ground": {
       "cut-off": 0.6,
@@ -87,7 +87,7 @@
       "cv_recall_%": 83.948,
       "cv_specificity_%": 39.7721,
       "cv_loss_per_app": 1294.8022,
-      "fit_seconds": 34.5
+      "fit_seconds": 34.1
     }
   },
   "approve_everyone_loss_per_app": 754.06,
@@ -233,5 +233,14 @@
       "charged_off_%": 42.05,
       "AUC_within_grade": 0.541
     }
+  },
+  "dashboard_export": {
+    "rows": 155256,
+    "base_logit": -0.17826
+  },
+  "costs": {
+    "missed_default": 4977.14,
+    "rejected_good": 2296.85,
+    "frozen_cutoff": 0.7
   }
 }
