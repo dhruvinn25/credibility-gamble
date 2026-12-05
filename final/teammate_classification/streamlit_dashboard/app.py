@@ -7,6 +7,10 @@ import html
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # find performance.py however the app is launched
+from performance import render_performance_section
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -320,6 +324,7 @@ def main():
     with st.expander("Metric definitions & cost assumptions"):
         st.markdown("Threshold converts a model score to a default flag. Accuracy: all correct decisions; precision: defaults among flagged borrowers; F1: precision/recall harmonic mean; ROC-AUC: ranking across cutoffs; average precision: precision–recall summary. All metrics are saved mean-fold development CV values, not pooled OOF means.")
         st.caption(r"Wrongly rejected good borrower: \$2,296.85; missed default: 2.5 × \$2,296.85 = \$5,742.125. Expected counts may be fractional. Original cost winner stays first even when scenario rankings cross. Test set untouched.")
+    render_performance_section()
 
 if __name__ == "__main__":
     main()
