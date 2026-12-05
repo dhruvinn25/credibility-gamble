@@ -121,29 +121,6 @@ def pr_figure(data, selected, threshold):
     return fig
 
 
-def threshold_figure(data, selected, threshold):
-    table = data["models"][selected]["table"]
-    own = MODELS[selected][1]
-    fig = go.Figure()
-    for col, name, color, dash in [("recall", "Recall", CHARGED_OFF, "solid"), ("precision", "Precision", "#1B7F79", "solid"),
-                                   ("f1", "F1 score", "#243447", "solid"), ("specificity", "Specificity", REPAID, "dash"),
-                                   ("accuracy", "Accuracy", "#999999", "dot")]:
-        y = table[col].where((table["tp"] + table["fp"]) >= 500) if col == "precision" else table[col]  # too few flagged loans: hide noise
-        fig.add_trace(go.Scatter(x=table["threshold"], y=y, mode="lines", name=name, line=dict(color=color, dash=dash, width=2.5),
-                                 hovertemplate=f"cut-off %{{x:.2f}}<br>{name.lower()} %{{y:.1%}}<extra></extra>"))
-    best = table.loc[table["f1"].idxmax()]
-    fig.add_vline(x=threshold, line=dict(color=CHARGED_OFF, width=2), annotation_text=f"selected {threshold:.2f}", annotation_position="top")
-    if abs(own - threshold) > 0.005:
-        fig.add_vline(x=own, line=dict(color="#999999", dash="dash"), annotation_text=f"{selected} cut-off {own:.2f}", annotation_position="bottom right")
-    fig.add_trace(go.Scatter(x=[best["threshold"]], y=[best["f1"]], mode="markers", marker=dict(size=11, color="#243447", symbol="diamond"),
-                             name=f"Best F1 {best['f1']:.3f} at {best['threshold']:.2f}",
-                             hovertemplate="best F1 %{y:.3f} at cut-off %{x:.2f}<extra></extra>"))
-    _layout(fig, f"{selected}: every metric across every cut-off", height=440)
-    fig.update_xaxes(title="Cut-off: reject when the risk score is at least this", range=[0, 1])
-    fig.update_yaxes(title="Metric value", range=[0, 1.02], tickformat=".0%")
-    return fig
-
-
 def confusion_figure(data, selected, threshold):
     r = _row(data["models"][selected]["table"], threshold)
     z = np.array([[r["tn"], r["fp"]], [r["fn"], r["tp"]]], dtype=float)
@@ -170,7 +147,7 @@ def distribution_figure(data, selected, threshold):
                          hovertemplate="score %{x:.2f}<br>%{y:.1f}% of charged-off loans<extra></extra>"))
     fig.add_vline(x=threshold, line=dict(color="#243447", width=2), annotation_text=f"cut-off {threshold:.2f}: reject to the right",
                   annotation_position="top")
-    _layout(fig, f"{selected}: risk scores of loans that defaulted vs. loans that were repaid", height=380)
+    _layout(fig, f"{selected}: risk scores, defaulted vs. repaid loans", height=440)
     fig.update_layout(barmode="overlay", bargap=0)
     fig.update_xaxes(title="Model risk score", range=[0, 1])
     fig.update_yaxes(title="% of loans in that outcome")
@@ -201,9 +178,8 @@ def render_performance_section():
     c1.plotly_chart(roc_figure(data, selected, threshold), theme=None, width="stretch", key="perf_roc", config=config)
     c2.plotly_chart(pr_figure(data, selected, threshold), theme=None, width="stretch", key="perf_pr", config=config)
     c3, c4 = st.columns(2, gap="medium")
-    c3.plotly_chart(threshold_figure(data, selected, threshold), theme=None, width="stretch", key="perf_thresholds", config=config)
+    c3.plotly_chart(distribution_figure(data, selected, threshold), theme=None, width="stretch", key="perf_dist", config=config)
     c4.plotly_chart(confusion_figure(data, selected, threshold), theme=None, width="stretch", key="perf_confusion", config=config)
-    st.plotly_chart(distribution_figure(data, selected, threshold), theme=None, width="stretch", key="perf_dist", config=config)
     st.caption(f"At cut-off {threshold:.2f} the {selected.lower()} model rejects {r['flagged']:.1%} of applicants, catches "
                f"{r['recall']:.1%} of defaults, and {r['precision']:.1%} of the loans it rejects actually defaulted. "
                "Scores rank risk; with balanced class weights they are not calibrated probabilities.")
