@@ -1,20 +1,28 @@
 # Final phase: model results, explainability and dashboards
 
+The model is the team's logistic regression (PCA, balanced class weights), tuned by GPU grid search. Three settings were kept for three goals: lowest cost (conservative, cut-off 0.70), a middle ground (0.60) and catching at least 80% of defaults (high recall, 0.40).
+
 | Path | What it is |
 |---|---|
-| `notebooks/10_final_model.ipynb` | Final model on CPU: same 52 predictors and seed-42 split as the team's GPU work; one evaluation on the 155,256 held-back test loans; LendingClub grade benchmark; model without PCA for explainability; gradient-boosting comparison; all ML figures (`figures/ml/`) |
-| `outputs/results.json` | Every number quoted on the slides |
-| `outputs/test_predictions.parquet` | Test loans with risk score, decile, outcome, key features and top-3 reasons (feeds the Dash dashboard; also exported as CSV, not committed) |
-| `outputs/feature_importance.csv`, `outputs/numeric_coefficients.csv` | Permutation importance and standardised coefficients |
-| `dash_dashboard/app.py` | Dashboard 2 (Plotly Dash): loan risk explorer with a live cut-off slider, filters, cost curve, outcomes per 1,000 applicants, risk deciles, state map, feature importance, riskiest loans with reasons |
-| `teammate_classification/` | The team's GPU classification handoff (loader, cuML grid search, out-of-fold scores) and dashboard 1 (Streamlit), with labels corrected and an approve-everyone baseline added |
+| `teammate_classification/load_clean_data.ipynb` | Drops 23 columns from the cleaned data: 776,276 loans, 52 predictors known at application (no LendingClub grade or interest rate) |
+| `teammate_classification/grid_search_gpu.ipynb` | cuML grid search on a Colab GPU: 180 settings × 5 folds × 19 cut-offs; results in `grid_search_results.csv` |
+| `teammate_classification/classification_oof_scores/` | Out-of-fold risk scores for the 621,020 development loans from the three chosen models |
+| `teammate_classification/streamlit_dashboard/` | Dashboard 1 (Streamlit): the three models, cost by cut-off, and model performance (ROC, precision–recall, confusion matrix, score distribution) |
+| `notebooks/11_test_explain_benchmark.ipynb` | Rebuilds the team's pipeline on CPU and checks it against the GPU scores; test-set results on the 155,256 held-back loans; feature importance; per-applicant explanations; benchmark against LendingClub's grade. Figures in `figures/ml/final01`–`final06` |
+| `outputs/results_final.json` | The numbers from notebook 11 |
+| `outputs/test_predictions_final.parquet` | Test loans with risk score, outcome, key features and reasons (feeds dashboard 2) |
+| `outputs/final_feature_importance.csv`, `outputs/final_odds_ratio_per_sd.csv` | Permutation importance and odds ratios per standard deviation |
+| `outputs/saving_by_purpose_term.md` / `.csv` | Saving vs. approving everyone for every loan purpose × term (dashboard 2's KPI at cut-off 0.70) |
+| `dash_dashboard/app.py` | Dashboard 2 (Plotly Dash): loan risk explorer with a cut-off slider, purpose / term / grade filters, cost curve, outcomes per 1,000 applicants, risk groups, grade comparison and the riskiest loans |
+| `notebooks/12_gpu_vs_cpu_eda_colab.ipynb` | Colab notebook timing the same EDA in pandas (CPU) and RAPIDS cuDF (GPU) |
+| `slides/Final_Recap_Slides.pptx` | Opening recap slides (problem, data, cleaning, EDA); built by `slides/build_recap_slides.py` |
 
 ## Run
 
 The cleaned input is the team's Part A file `loans_clean.parquet` (776,276 finished loans × 76 columns). Point to it with `LC_CLEAN_PARQUET` or `"clean_parquet"` in `local_config.json`.
 
 ```bash
-jupyter nbconvert --to notebook --execute --inplace final/notebooks/10_final_model.ipynb
+jupyter nbconvert --to notebook --execute --inplace final/notebooks/11_test_explain_benchmark.ipynb
 ```
 
 ```bash
@@ -25,4 +33,4 @@ python final/dash_dashboard/app.py
 python -m streamlit run final/teammate_classification/streamlit_dashboard/app.py
 ```
 
-Requires pandas, pyarrow, scikit-learn, matplotlib, seaborn, plotly, dash and streamlit.
+Requires pandas, pyarrow, scikit-learn, matplotlib, plotly, dash and streamlit. The grid search and out-of-fold notebooks need a GPU with RAPIDS cuML (Colab T4).

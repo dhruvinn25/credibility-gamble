@@ -138,7 +138,7 @@ The data is 621k × ~120 encoded columns, so a CPU fit takes minutes. No GPU is 
   - SHAP for linear models: a summary plot, plus a waterfall for one approved and one rejected borrower.
   - Partial-dependence curves for the top 3 features.
 - 2.5 **Benchmark against LendingClub:** on the same holdout, compare three rankings: sub-grade alone, our model, and our model plus sub-grade and interest rate. This answers the project question directly. It needs `grade`/`sub_grade`, which are in `loans_clean.parquet` but not `loans_model.parquet`.
-- 2.6 *(Should.)* One non-linear comparison model (histogram gradient boosting, CPU) to show whether the 0.69 ceiling is the data or the model. Keep it to one fit with modest tuning.
+- 2.6 *(Dropped.)* No non-linear comparison model: the team kept logistic regression.
 - 2.7 *(Should.)* A time check: train on earlier loans, test on later ones, and report the drop. Have it ready for the "random split" question.
 
 ### Phase 3: ML visuals, at least 6, each making one point at a glance ★
