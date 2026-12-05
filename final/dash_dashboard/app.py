@@ -29,10 +29,10 @@ FONT = dict(family="Arial, sans-serif", size=13, color="#243447")
 PURPOSES = sorted(DATA["purpose"].unique())
 GRADES = list("ABCDEFG")
 
-# Chart C groups the test loans into ten equal-sized bands by risk score. The bands are fixed on all test loans,
-# so the same band always covers the same score range whatever filters are applied.
-_bands = DATA.groupby("risk_decile")["risk_score"].agg(["min", "max"])
-BAND_LABEL = {d: f"{(0 if d == 1 else _bands.loc[d - 1, 'max']):.2f}–{_bands.loc[d, 'max']:.2f}" for d in range(1, 11)}
+# Chart C: five plain risk groups of equal width on the 0-1 risk score.
+RISK_EDGES = [0, 0.2, 0.4, 0.6, 0.8, 1.0]
+RISK_GROUPS = ["Very low<br>(0 – 0.2)", "Low<br>(0.2 – 0.4)", "Medium<br>(0.4 – 0.6)", "High<br>(0.6 – 0.8)", "Very high<br>(0.8 – 1)"]
+RISK_COLORS = [REPAID, "#6FA8D6", "#BBBBBB", LIGHT_RED, CHARGED_OFF]
 
 
 def styled(fig, title, height=320):
@@ -194,18 +194,17 @@ def update(cutoff, purposes, term, grades):
     styled(outcomes, f"B. What cut-off {cutoff:.2f} does to every 1,000 applicants")
     outcomes.update_xaxes(range=[0, 1080], title="Applicants per 1,000"); outcomes.update_yaxes(autorange="reversed")
 
-    # C. Charge-off rate by risk-score band (ten equal-sized bands, fixed on all test loans)
-    dec = view.groupby("risk_decile")["charged_off"].agg(["mean", "size"]).reindex(range(1, 11))
-    band_names = [BAND_LABEL[d] for d in range(1, 11)]
-    deciles = go.Figure(go.Bar(x=band_names, y=100 * dec["mean"], customdata=dec["size"],
-                               text=[f"{100 * v:.0f}%" if v == v else "" for v in dec["mean"]], textposition="outside",
-                               marker_color=[REPAID] * 2 + ["#BBBBBB"] * 6 + [CHARGED_OFF] * 2,
-                               hovertemplate="risk score %{x}<br>%{y:.1f}% charged off<br>%{customdata:,} loans<extra></extra>"))
-    deciles.add_hline(y=100 * bad.mean(), line=dict(color=NEUTRAL, dash="dash"),
-                      annotation_text=f"all loans in view {100 * bad.mean():.0f}%", annotation_position="top left")
-    styled(deciles, "C. Higher risk score, more charge-offs (each bar = 10% of test loans)")
-    deciles.update_xaxes(title="Risk score range (lowest 10% → highest 10%)", tickfont=dict(size=11), tickangle=0)
-    deciles.update_yaxes(title="Charged off (%)", rangemode="tozero")
+    # C. Share of loans that defaulted in each risk group
+    group = pd.cut(view["risk_score"], RISK_EDGES, labels=RISK_GROUPS, include_lowest=True)
+    grp = view.groupby(group, observed=False)["charged_off"].agg(["mean", "size"]).reindex(RISK_GROUPS)
+    deciles = go.Figure(go.Bar(x=RISK_GROUPS, y=100 * grp["mean"], customdata=grp["size"],
+                               text=[f"{100 * v:.0f}%" if v == v else "" for v in grp["mean"]], textposition="outside",
+                               textfont=dict(size=14), marker_color=RISK_COLORS,
+                               hovertemplate="%{x}<br>%{y:.1f}% of these loans defaulted<br>%{customdata:,} loans<extra></extra>"))
+    styled(deciles, "C. The higher the risk score, the more loans default")
+    deciles.update_xaxes(title="Risk group (risk score)", tickfont=dict(size=12))
+    deciles.update_yaxes(title="Loans that defaulted (%)", rangemode="tozero")
+    deciles.update_yaxes(range=[0, max(100 * grp["mean"].max() * 1.2, 5)] if grp["mean"].notna().any() else None)
 
     # D. Model vs LendingClub grade: approved vs rejected inside each grade
     g = view.assign(rejected=scores >= cutoff).groupby(["grade", "rejected"])["charged_off"].agg(["mean", "size"]).reset_index()
